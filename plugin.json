@@ -1,0 +1,68 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "browser-workbench",
+  "version": "0.7.0",
+  "description": "A browser analysis workbench for local Docker or your own SSH server: operate Chromium or CloakBrowser, inspect HTTP/HTTPS/WebSocket traffic, investigate JavaScript with CDP and iv8, record the desktop, and build or transfer container images.",
+  "author": {
+    "name": "KingFalse",
+    "email": "browserworkbench@gmail.com",
+    "url": "https://github.com/KingFalse"
+  },
+  "repository": "https://github.com/BrowserWorkbench/browser-workbench",
+  "homepage": "https://github.com/BrowserWorkbench/browser-workbench",
+  "license": "MIT",
+  "keywords": [
+    "browser",
+    "docker",
+    "ssh",
+    "capture",
+    "javascript",
+    "iv8",
+    "chromium",
+    "cloakbrowser",
+    "mitmproxy",
+    "novnc",
+    "recording",
+    "cdp",
+    "jsrpc",
+    "curl-cffi",
+    "tls-fingerprint",
+    "http2",
+    "requests-go"
+  ],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "onboardingSkill": "./skills/browser-setup/SKILL.md",
+      "interface": {
+        "displayName": "Browser Workbench",
+        "shortDescription": "本机与远程浏览器抓包、JS 分析和录像工作台",
+        "longDescription": "Browser Workbench 把浏览器操作、网络抓包、JavaScript 分析、桌面录像和容器管理放进同一个工作台。你可以让环境运行在自己的电脑上，也可以通过 SSH 使用自己的服务器，在对话中完成环境准备、问题分析与结果导出。\n\n适合网页与接口调试、自动化流程验证、请求参数与动态 Cookie 分析，以及需要保留浏览器现场的排查任务。\n\n• 自选运行位置：在本机 Docker 或 SSH 服务器创建独立会话。创建后展示环境信息卡，统一列出运行主机、访问入口、服务状态、项目目录和持久化路径。\n\n• 一个入口操作浏览器：镜像内置 Chromium，并提供 CloakBrowser 接入能力；创建环境时检查共享缓存，缺少 CloakBrowser 二进制时通过临时容器从官方下载安装，完成后启动工作台。通过 noVNC 远程桌面手动操作页面，在 mitmweb 查看流量，或使用 CDP 连接自动化与调试工具；三个入口共用一个端口。\n\n• 抓包与接口排查：查看、筛选和等待 HTTP、HTTPS、WebSocket 流量，检查请求与响应，定位接口调用，并导出 HAR 或 mitm 文件用于复查。\n\n• JavaScript 分析与复现：结合 CDP 取证、Hook、AST 与混淆分析，定位参数生成、动态 Cookie 和环境依赖；使用内置 iv8 执行提取函数、回放离线资源、推进事件循环并比较结果。也提供 Webpack、Worker 和 WASM 的专项分析工具。离线结果可与真实浏览器证据对照验证。\n\n• 按需导出页面函数：只有需要将页面中的某个 JavaScript 函数提供给外部调用时，才启用 JsRpc。精确绑定页面和函数，生成 Python 调用器及函数专用凭据；普通浏览、抓包、CDP 分析和 iv8 流程保持原样。\n\n• HTTP 请求与指纹对照：使用内置 curl_cffi 社区版复现接口请求，选择浏览器 TLS 档案，观察 HTTP/2 与 HTTP/3 行为。需要 Go/uTLS 对照时，按请求选择 requests-go，导入 TLS/H2 快照或 ClientHello。区分直连指纹验证和 mitmproxy 抓包路径；不替代浏览器页面或 JS 环境。\n\n• 按需桌面录像：需要记录操作过程时再开始录像，默认 5 FPS，输出 H.264 MP4，启用 faststart，方便回放与分享；支持停止、查询和校验导出。\n\n• 镜像构建与迁移：构建 Docker 镜像，导出为归档、校验完整性，通过 SSH 传输并导入目标服务器，检查目标架构。镜像归档与会话数据分别管理。\n\n• 持续使用同一环境：每个会话使用项目 sessions/ 下的独立目录，保存浏览器配置与登录状态、代理证书、抓包和录像。停止容器后保留数据，支持恢复或重建环境。\n\n• 软件包镜像源：uv 构建时统一使用官方 PyPI。运行时 global 用官方 PyPI，cn-ustc 用清华 PyPI，并使用国科大 HTTPS Debian apt 源。容器同时准备好 uv、Node.js、Caddy、mitmproxy、noVNC 和 FFmpeg，减少重复搭建工具的工作。\n\n使用条件：需要桌面执行能力与 Python 3.12+；运行容器的主机需要 Docker。SSH 模式使用已有 SSH 配置，服务器需要 python3，控制端无需安装 Docker。iv8 用于离线执行与环境复现，真实页面行为仍以浏览器验证为准。\n\nCloakBrowser 与 iv8 分别适用上游许可。CloakBrowser 二进制不随镜像分发；iv8 按维护者确认的镜像再分发授权内置；各组件许可分别适用。",
+        "developerName": "KingFalse",
+        "websiteURL": "https://github.com/BrowserWorkbench/browser-workbench",
+        "supportURL": "https://github.com/BrowserWorkbench/browser-workbench/issues",
+        "privacyPolicyURL": "https://github.com/BrowserWorkbench/browser-workbench/blob/main/PRIVACY.md",
+        "category": "Productivity",
+        "capabilities": [
+          "本机与 SSH 浏览器环境",
+          "远程桌面与 CDP 调试",
+          "HTTP / HTTPS / WebSocket 抓包",
+          "JavaScript 分析与 iv8 复现",
+          "MP4 桌面录像",
+          "Docker 镜像构建与传输",
+          "会话与数据持久化",
+          "中国大陆镜像源配置",
+          "按需导出页面 JS 函数",
+          "HTTP 请求复现与 TLS 指纹对照"
+        ],
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg",
+        "defaultPrompt": [
+          "在本机创建一个 Chromium 抓包环境，打开 example.com，显示工作台入口、环境信息和数据持久化位置。",
+          "在我的 SSH 服务器上创建抓包环境，提供 SSH 隧道命令、工作台入口和环境信息。",
+          "分析当前页面某个接口的参数生成过程，结合抓包与 CDP 取证，用 iv8 验证提取出的函数。"
+        ]
+      }
+    }
+  }
+}

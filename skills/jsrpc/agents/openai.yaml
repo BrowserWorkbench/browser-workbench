@@ -1,0 +1,4 @@
+interface:
+  display_name: "JsRpc 函数导出"
+  short_description: "按需把指定页面的 JS 函数导出成 RPC 接口，生成外部调用器并管理连接。"
+  default_prompt: "使用 $jsrpc 将我指定页面中的函数导出为外部可调用接口，验证输入输出并生成 Python 调用器。"

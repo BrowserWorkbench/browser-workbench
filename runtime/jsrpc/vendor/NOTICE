@@ -1,0 +1,6 @@
+JsEnv_Dev.js is copied unmodified from jxhczhl/JsRpc v1.099,
+commit 6cb5e1143b029d633fa41ea10adbf39d688ac9b9.
+Source: https://github.com/jxhczhl/JsRpc/blob/v1.099/resouces/JsEnv_Dev.js
+The upstream GPL-3.0 license is included in LICENSE.
+The Workbench bridge is separately written code; it does not load this client
+into pages automatically. This file is provided for explicit native-client use.

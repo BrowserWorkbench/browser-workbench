@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" /><title>函数导出 · Browser Workbench</title>
+    <link rel="icon" href="/workbench/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/workbench/style.css" /><link
+      rel="stylesheet"
+      href="/jsrpc/style.css"
+    />
+    <script src="/jsrpc/app.js" defer></script>
+  </head>
+  <body
+    ><div class="shell">
+      <header class="header"
+        ><a class="brand" href="/"
+          ><img src="/workbench/icon.svg" width="36" height="36" alt="" />Browser
+          <strong>Workbench</strong></a
+        ><span class="header-label">JsRpc</span></header
+      >
+      <main
+        ><section class="intro"
+          ><p class="eyebrow">EXPORT PAGE FUNCTIONS</p
+          ><h1>让页面里的函数，<br />成为可调用的接口<span class="accent">。</span></h1>
+          <p class="lead">只在需要导出函数时启用。已有浏览器、抓包与分析流程照常运行。</p>
+          <p id="rpc-status" class="connection" role="status"
+            >从环境信息卡中的 JsRpc 入口打开，可查看当前连接。</p
+          >
+          <button id="refresh" type="button" class="refresh">刷新状态</button>
+        </section>
+        <section id="clients" class="rpc-clients" aria-label="已绑定页面"></section>
+        <p id="empty" class="access-note"
+          >告诉助手需要导出的页面和函数。连接建立后，这里会显示页面、函数和可用状态。</p
+        >
+        <p class="access-note"
+          >页面刷新、跳转或环境重启后，需要重新确认连接。导出的调用器只在对应页面保持就绪时可用。</p
+        > </main
+      ><footer>Browser Workbench · 页面函数导出</footer>
+    </div></body
+  ></html
+>

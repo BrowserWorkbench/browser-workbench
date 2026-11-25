@@ -1,0 +1,27 @@
+name: Prepare container tests
+description: Prepare the shared host tools and isolated dependencies for native container acceptance.
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      with:
+        version: "0.13.8"
+        python-version: "3.13"
+    - name: Reserve space for native builds and image save/load copies
+      if: runner.environment == 'github-hosted'
+      shell: bash
+      run: |
+        # This disposable runner does not use the preinstalled Android SDK.
+        sudo rm -rf /usr/local/lib/android
+        df -h /
+    - name: Prepare isolated test dependencies
+      shell: bash
+      run: |
+        uv venv --python 3.13 .venv
+        uv pip install --python .venv/bin/python -r pyproject.toml --extra capture --extra http --extra http-go
+        uv pip install --python .venv/bin/python --no-deps -e .
+        uv pip check --python .venv/bin/python
+        sudo apt-get update
+        sudo apt-get install -y openssh-server
+        sudo mkdir -p /run/sshd
+        mkdir -p artifacts

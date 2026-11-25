@@ -1,0 +1,78 @@
+#!/opt/venv/bin/python
+"""One browser per session, protected by a kernel lock across processes."""
+
+import fcntl
+import os
+from pathlib import Path
+import subprocess
+import sys
+import signal
+
+lock = open("/data/browser.lock", "w")
+try:
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    raise SystemExit(
+        "A browser is already open in this session; use another session or close its browser first"
+    )
+browser, url = sys.argv[1:]
+if browser == "chromium":
+    command = [
+        "/usr/bin/chromium",
+        "--user-data-dir=/data/profiles/chromium",
+        "--remote-debugging-address=127.0.0.1",
+        "--remote-debugging-port=9222",
+        "--no-first-run",
+        url,
+    ]
+elif browser == "cloakbrowser":
+    from browser_workbench.cloak_runtime import status
+
+    runtime = status()
+    if runtime["status"] != "ready":
+        raise SystemExit("CloakBrowser is not installed; run browserctl browser install SESSION")
+    os.environ["CLOAKBROWSER_BINARY_PATH"] = runtime["binary"]
+    command = [
+        "/opt/venv/bin/python",
+        "/opt/browser/cloakbrowser_mitm_capture.py",
+        "--url",
+        url,
+        "--debug-address",
+        "127.0.0.1",
+        "--debug-port",
+        "9222",
+    ]
+else:
+    raise SystemExit("unknown browser")
+pid_file = Path("/data/browser.pid")
+pid_file.write_text(str(os.getpid()))
+try:
+    with open("/data/browser.log", "ab") as log:
+        # NSS wrapper is needed by TigerVNC for arbitrary host UIDs. Chromium's
+        # crash handler must not inherit this preload (it can deadlock at startup).
+        browser_env = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in {"LD_PRELOAD", "NSS_WRAPPER_PASSWD", "NSS_WRAPPER_GROUP"}
+        }
+        child = subprocess.Popen(
+            command, stdout=log, stderr=log, start_new_session=True, env=browser_env
+        )
+
+        def stop(signum, frame):
+            try:
+                if browser == "cloakbrowser":
+                    # Let the Python launcher close Playwright and flush the profile.
+                    # Signalling its entire group would also kill the Node driver.
+                    child.send_signal(signal.SIGTERM)
+                else:
+                    os.killpg(child.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+
+        signal.signal(signal.SIGTERM, stop)
+        signal.signal(signal.SIGINT, stop)
+        raise SystemExit(child.wait())
+finally:
+    if pid_file.exists() and pid_file.read_text() == str(os.getpid()):
+        pid_file.unlink()

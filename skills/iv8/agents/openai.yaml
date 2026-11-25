@@ -1,0 +1,6 @@
+interface:
+  display_name: "iv8 JavaScript 执行"
+  short_description: "优先用 iv8 执行 JavaScript，复现浏览器环境、离线资源和事件循环"
+  default_prompt: "使用 $iv8 优先执行这段 JavaScript，验证结果并说明需要补充的环境或资源。"
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,130 @@
+name: GHCR release
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing version tag, for example v0.7.0
+        required: true
+        type: string
+      publish:
+        description: Push tested images after image-distribution checks pass
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ghcr-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+      version: ${{ steps.source.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.release_tag }}
+          persist-credentials: false
+      - name: Validate exact release source and distribution conditions
+        id: source
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          python3 scripts/release.py check --public --tag "$RELEASE_TAG"
+          printf 'commit=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 -c 'import json,os; print("version="+json.load(open("plugin.json"))["version"],file=open(os.environ["GITHUB_OUTPUT"],"a"))'
+  build:
+    needs: prepare
+    permissions:
+      contents: write
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    env:
+      IMAGE: ghcr.io/browserworkbench/browser-workbench
+      VERSION: ${{ needs.prepare.outputs.version }}
+      ARCH: ${{ matrix.arch }}
+      BUILD_ID: ${{ github.run_id }}
+      SOURCE_REVISION: ${{ needs.prepare.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          persist-credentials: false
+      - name: Prepare container acceptance host
+        uses: ./.github/actions/prepare-container-tests
+      - name: Build the exact release image
+        run: |
+          set -o pipefail
+          python3 scripts/build_context.py | docker build --platform "linux/$ARCH" --label "org.opencontainers.image.version=$VERSION" --label "org.opencontainers.image.revision=$SOURCE_REVISION" -t "$IMAGE:$VERSION-$ARCH-$BUILD_ID" -
+      - name: Release intermediate builder cache before image transfer tests
+        if: runner.environment == 'github-hosted'
+        run: |
+          docker builder prune --all --force
+          df -h /
+      - name: Native local Docker and SSH acceptance
+        uses: ./.github/actions/container-acceptance
+        with:
+          image: ${{ env.IMAGE }}:${{ env.VERSION }}-${{ env.ARCH }}-${{ env.BUILD_ID }}
+          report-dir: artifacts
+      - name: Collect and verify corresponding sources from the exact image
+        run: |
+          .venv/bin/python scripts/collect_image_sources.py --image "$IMAGE:$VERSION-$ARCH-$BUILD_ID" --inventory artifacts/image-inventory.json --output dist/image-sources
+      - name: Publish source archives before distributing binaries
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = false
+          gh release upload "$RELEASE_TAG" dist/image-sources/*.tar dist/image-sources/*.json dist/image-sources/SHA256SUMS-*
+      - name: Push only the tested image
+        if: inputs.publish
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+          docker push "$IMAGE:$VERSION-$ARCH-$BUILD_ID"
+          docker logout ghcr.io
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: image-acceptance-${{ matrix.arch }}
+          path: artifacts/
+          retention-days: 14
+  manifest:
+    if: inputs.publish
+    needs: [prepare, build]
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE: ghcr.io/browserworkbench/browser-workbench
+      VERSION: ${{ needs.prepare.outputs.version }}
+      BUILD_ID: ${{ github.run_id }}
+    steps:
+      - name: Publish the multi-architecture version
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:$VERSION" "$IMAGE:$VERSION-amd64-$BUILD_ID" "$IMAGE:$VERSION-arm64-$BUILD_ID"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+          docker logout ghcr.io

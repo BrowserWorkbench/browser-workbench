@@ -1,0 +1,6 @@
+interface:
+  display_name: "JS 分析与协议复现"
+  short_description: "结合容器浏览器证据与 iv8 分析算法、动态 Cookie、JSVMP、WASM 和协议"
+  default_prompt: "使用 $js-analysis 分析这个请求或脚本，绑定现有工作台浏览器，从真实证据定位算法和状态依赖，并优先用 iv8 验证可独立执行的 JS。"
+policy:
+  allow_implicit_invocation: true

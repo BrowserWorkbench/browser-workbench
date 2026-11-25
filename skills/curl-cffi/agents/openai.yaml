@@ -1,0 +1,4 @@
+interface:
+  display_name: "curl_cffi HTTP 指纹"
+  short_description: "使用社区版复现 HTTP 请求，对照 TLS、HTTP/2 与 HTTP/3 指纹。"
+  default_prompt: "使用 $curl-cffi 对照浏览器与 HTTP 客户端的指纹和请求行为，保存可复查的配置与结果。"

@@ -1,0 +1,8 @@
+#!/opt/venv/bin/python
+import json
+import os
+from pathlib import Path
+from browser_workbench.flows import main
+
+os.environ["MITMPROXY_WEB_PASSWORD"] = json.loads(Path("/data/secrets.json").read_text())["mitm"]
+raise SystemExit(main(["--url", "http://127.0.0.1:8081", *__import__("sys").argv[1:]]))

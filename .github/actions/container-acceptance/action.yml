@@ -1,0 +1,26 @@
+name: Container acceptance
+description: Run the shared native local Docker and isolated SSH acceptance stages.
+inputs:
+  image:
+    description: Existing local image to verify; this action never builds or publishes it.
+    required: true
+  report-dir:
+    description: Directory for stage logs, reports and the combined acceptance summary.
+    required: false
+    default: artifacts
+  python:
+    description: Prepared host Python with the capture and HTTP test dependencies installed.
+    required: false
+    default: .venv/bin/python
+runs:
+  using: composite
+  steps:
+    - name: Run every native acceptance stage and generate the summary
+      shell: bash
+      env:
+        ACCEPTANCE_IMAGE: ${{ inputs.image }}
+        ACCEPTANCE_REPORT_DIR: ${{ inputs.report-dir }}
+        ACCEPTANCE_PYTHON: ${{ inputs.python }}
+      run: >-
+        "$ACCEPTANCE_PYTHON" scripts/acceptance.py
+        --image "$ACCEPTANCE_IMAGE" --report-dir "$ACCEPTANCE_REPORT_DIR"

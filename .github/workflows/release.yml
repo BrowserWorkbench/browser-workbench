@@ -1,0 +1,43 @@
+name: Draft release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+  package:
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: "0.13.8"
+      - name: Check public release prerequisites
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python scripts/release.py check --public --tag "$RELEASE_TAG"
+      - name: Package and verify
+        run: |
+          python scripts/release.py package --output dist/release
+          uv build --wheel --out-dir dist/release
+          python scripts/smoke_install.py --artifacts dist/release
+          sha256sum dist/release/*.whl | sed 's#dist/release/##' >> dist/release/SHA256SUMS
+      - name: Create a draft for maintainer review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" dist/release/*.zip dist/release/*.tar.gz dist/release/*.whl dist/release/SHA256SUMS --draft --verify-tag --title "Browser Workbench $RELEASE_TAG" --notes-file CHANGELOG.md

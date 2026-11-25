@@ -1,0 +1,27 @@
+# Preserve upstream files and generated inputs byte-for-byte.
+runtime/jsrpc/vendor/
+legal/
+.codex-plugin/plugin.json
+**/package-lock.json
+.dockerignore
+
+# Dependencies, runtime data and generated output are never formatting inputs.
+**/node_modules/
+**/__pycache__/
+.venv/
+.git/
+.cache/
+.ruff_cache/
+artifacts/
+validation/
+dist/
+build/
+sessions/
+.BrowserWorkbench/
+tests/fixtures/cookie_webpack/dist/
+
+# Documentation, license text and original artwork are outside code formatting.
+**/*.md
+**/*.svg
+**/*.txt
+LICENSE

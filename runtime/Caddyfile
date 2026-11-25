@@ -1,0 +1,69 @@
+{
+	admin off
+	auto_https off
+}
+
+:7070 {
+	@home path / /workbench/*
+	handle @home {
+		root * /opt/workbench/site
+		header {
+			Cache-Control "no-store"
+			Referrer-Policy "no-referrer"
+			X-Content-Type-Options "nosniff"
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		}
+		file_server
+	}
+
+	# CDP keeps its native discovery and WebSocket paths. Preserve the incoming
+	# Host so Chromium advertises the client-facing port, including SSH tunnels.
+	@cdp path /json /json/* /devtools/*
+	handle @cdp {
+		reverse_proxy 127.0.0.1:9222
+	}
+
+	# Optional function exports. Never proxy upstream's unauthenticated raw API.
+	handle_path /jsrpc/api/* {
+		reverse_proxy 127.0.0.1:12081
+	}
+	redir /jsrpc /jsrpc/ 308
+	handle_path /jsrpc/* {
+		root * /opt/workbench/site/jsrpc
+		header {
+			Cache-Control "no-store"
+			Referrer-Policy "no-referrer"
+			X-Content-Type-Options "nosniff"
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+		}
+		file_server
+	}
+
+	handle /novnc/websockify {
+		reverse_proxy 127.0.0.1:6080
+	}
+	redir /novnc /novnc/ 308
+	handle_path /novnc/* {
+		root * /usr/share/novnc
+		file_server {
+			index vnc.html
+		}
+	}
+
+	# mitmweb uses relative assets/API URLs and derives /updates from its path.
+	# Its per-session token and cookie authentication remain enforced upstream.
+	redir /mitmweb /mitmweb/ 308
+	handle_path /mitmweb/* {
+		@mitmweb_page {
+			path /
+			method GET POST
+		}
+		route {
+			reverse_proxy @mitmweb_page 127.0.0.1:8082
+			reverse_proxy 127.0.0.1:8081
+		}
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

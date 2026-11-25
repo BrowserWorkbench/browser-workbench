@@ -1,0 +1,59 @@
+#!/opt/venv/bin/python
+import json
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import urllib.request
+
+try:
+    # Unauthenticated VNC probes count toward TigerVNC's per-host blacklist.
+    # Inspect its listener and X display without opening an RFB connection.
+    listening = any(
+        len(fields := line.split()) > 3
+        and fields[3] == "0A"
+        and fields[1].rsplit(":", 1)[-1] == f"{5900:04X}"
+        for name in ("/proc/net/tcp", "/proc/net/tcp6")
+        for line in Path(name).read_text().splitlines()[1:]
+    )
+    if not listening:
+        raise RuntimeError("VNC listener not ready")
+    for port in [7070, 8080, 6080]:
+        with socket.create_connection(("127.0.0.1", port), timeout=1):
+            pass
+    if not Path("/tmp/.X11-unix/X0").exists():
+        raise RuntimeError("X11 not ready")
+    subprocess.run(
+        ["xdpyinfo", "-display", ":0"],
+        check=True,
+        timeout=2,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+    )
+    secrets = json.loads(Path("/data/secrets.json").read_text())
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open("http://127.0.0.1:7070/", timeout=2) as response:
+        if b"Browser Workbench" not in response.read():
+            raise RuntimeError("navigation page not ready")
+    with opener.open("http://127.0.0.1:7070/novnc/vnc.html", timeout=2) as response:
+        if response.status != 200:
+            raise RuntimeError("noVNC route not ready")
+    auth = {"Authorization": "Bearer " + secrets["mitm"]}
+    req = urllib.request.Request("http://127.0.0.1:7070/mitmweb/", headers=auth)
+    with opener.open(req, timeout=2) as response:
+        if response.status != 200:
+            raise RuntimeError("mitmweb page not ready")
+    req = urllib.request.Request(
+        "http://127.0.0.1:7070/mitmweb/state.json",
+        headers=auth,
+    )
+    with opener.open(req, timeout=2) as response:
+        json.load(response)
+    with tempfile.TemporaryFile(dir="/data/captures") as stream:
+        stream.write(b"probe")
+        stream.flush()
+    if not Path("/data/ca/mitmproxy-ca-cert.pem").is_file():
+        raise RuntimeError("CA missing")
+except Exception as exc:
+    print(exc)
+    raise SystemExit(1)

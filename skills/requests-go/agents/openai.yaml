@@ -1,0 +1,4 @@
+interface:
+  display_name: "requests-go 指纹对照"
+  short_description: "使用 Go/uTLS 复现 HTTP 请求，导入握手配置并与 curl_cffi 交叉验证。"
+  default_prompt: "使用 $requests-go 在选定的本机或 SSH 会话中复现请求，对照 Go/uTLS 与 curl_cffi 的指纹差异。"

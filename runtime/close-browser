@@ -1,0 +1,23 @@
+#!/opt/venv/bin/python
+"""Gracefully stop only the session's recorded browser launcher."""
+
+import os
+from pathlib import Path
+import signal
+import time
+
+path = Path("/data/browser.pid")
+if not path.exists():
+    raise SystemExit(0)
+pid = int(path.read_text())
+cmdline = Path(f"/proc/{pid}/cmdline")
+if not cmdline.exists():
+    raise SystemExit(0)
+if b"/opt/workbench/open-browser" not in cmdline.read_bytes().split(b"\x00"):
+    raise SystemExit("browser PID belongs to another process; refusing to signal it")
+os.kill(pid, signal.SIGTERM)
+deadline = time.monotonic() + 25
+while cmdline.exists() and path.exists():
+    if time.monotonic() > deadline:
+        raise SystemExit("browser did not stop gracefully; container was not stopped")
+    time.sleep(0.1)

@@ -1,0 +1,12 @@
+{
+  "name": "workbench-ast-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Conservative, staged AST analysis for Browser Workbench",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@babel/core": "7.29.13"
+  }
+}

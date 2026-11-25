@@ -1,0 +1,6 @@
+include = ["pyproject.toml", ".taplo.toml"]
+
+[formatting]
+column_width = 100
+indent_string = "    "
+array_auto_collapse = false

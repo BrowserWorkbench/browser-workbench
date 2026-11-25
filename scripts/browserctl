@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Run the bundled CLI without installing host Python dependencies."""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# macOS SSH sessions may resolve python3 to Apple's older system interpreter.
+# Reuse an installed supported interpreter without changing the user's PATH.
+if sys.version_info < (3, 12):
+    candidates = [
+        shutil.which(name) for name in ("python3.14", "python3.13", "python3.12", "python3")
+    ]
+    candidates += ["/opt/homebrew/bin/python3", "/usr/local/bin/python3"]
+    candidates += [
+        str(path)
+        for path in sorted(
+            (Path.home() / ".local/share/uv/python").glob("cpython-*/bin/python3"),
+            reverse=True,
+        )
+    ]
+    for candidate in dict.fromkeys(candidates):
+        if not candidate or not os.access(candidate, os.X_OK):
+            continue
+        try:
+            result = subprocess.run(
+                [candidate, "-c", "import sys; sys.exit(sys.version_info < (3, 12))"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if result.returncode == 0:
+            os.execv(candidate, [candidate, str(Path(__file__).resolve()), *sys.argv[1:]])
+    sys.exit("browserctl requires Python 3.12+; install it and retry.")
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from browser_workbench.cli import main
+
+raise SystemExit(main())

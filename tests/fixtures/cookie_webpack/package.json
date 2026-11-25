@@ -1,0 +1,9 @@
+{
+  "name": "workbench-webpack-regression-fixtures",
+  "private": true,
+  "version": "1.0.0",
+  "devDependencies": {
+    "webpack": "5.101.3",
+    "webpack4": "npm:webpack@4.47.0"
+  }
+}

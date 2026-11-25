@@ -1,0 +1,17 @@
+# Network debugging
+
+Use narrowly scoped mitmproxy filters for inspection and modifications. The proxy handles HTTP/HTTPS and WebSocket application traffic; CDP handles DOM inspection, call stacks and JavaScript execution.
+
+For a static response replacement, upload a file as an override, then configure `map_local` using its returned `/data/overrides/...` path. For conditional request/response changes, upload a Python addon and add its returned path to `scripts`, preserving `/opt/workbench/capture_api.py`. Record the previous option value before changing it and restore it when the requested temporary modification is complete.
+
+If changes do not appear, inspect events for addon errors, verify host/path/method matching, and consider cache, Service Worker, CSP, SRI and compressed or streamed bodies. Use a new isolated session when a clean profile is required. Prefer response.text/content operations over editing compressed raw bytes.
+
+Both Chromium and CloakBrowser expose CDP at container loopback `127.0.0.1:9222` when opened with `browserctl`. Caddy listens on container port 7070 and routes `/json`, `/json/*` and `/devtools/*` to CDP, `/novnc/websockify` to websockify, `/novnc/*` to the noVNC files, `/mitmweb/*` to mitmweb with the prefix stripped, and `/` plus `/workbench/*` to the static navigation page. Route WebSockets by path; a catch-all Upgrade matcher would intercept mitmweb `/mitmweb/updates` and CDP traffic. Keep the incoming HTTP Host so CDP discovery advertises the client-facing port. mitmweb retains its own token/cookie authentication; do not inject a shared default password.
+
+One host loopback port is allocated per session before container creation. The allocator scans all Docker containers, including stopped ones, advances beyond the highest matching Workbench name port, and skips existing declared TCP mappings plus ports that fail a bind probe on the runtime host. For SSH targets, the same candidate must also be free on the control host; probes do not reserve that local port. The server mapping stays fixed on resume, and container Caddy stays on port 7070. Use the returned `cdp` HTTP URL from `session ui` for host MCP clients; discovery and WebSockets share the gateway port. On the MCP client machine, `session tunnel SESSION` prefers the server's port locally and rechecks it; use `--port PORT` to override. A later local conflict selects another available local port and updates all returned links plus the control host's saved selection. One SSH forward carries all three services. Creation on a different control host cannot establish the MCP client's port availability, and saved port choices do not prove that forwarding is connected. This release only supports the single-port image and does not provide the former three-port mode.
+
+Open `about:blank`, attach the MCP, install observation hooks, then navigate when early capture is needed. Only one browser runs per session. CDP becomes usable after the browser starts, not merely when the container is healthy.
+
+Original guide: `browser-mitm-capture-import/DockerDesktop/CODEX_CHROMIUM_MITM_GUIDE.md` in the development checkout is historical reference, not an installed-plugin dependency; its paths and container names are obsolete for this plugin.
+
+The home link carries credentials in its URL fragment. Static navigation files never embed runtime secrets. Direct mitmweb clients outside the container use the `/mitmweb` base URL; relative API and WebSocket paths must retain this prefix. Homepage CDP polling is read-only and does not launch browsers.

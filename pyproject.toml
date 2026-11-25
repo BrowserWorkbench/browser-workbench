@@ -1,0 +1,113 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "browser-workbench"
+version = "0.7.0"
+description = "Local and SSH browser sessions with mitmproxy capture"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "KingFalse", email = "browserworkbench@gmail.com" }]
+requires-python = ">=3.12"
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+]
+
+[project.urls]
+Homepage = "https://github.com/BrowserWorkbench/browser-workbench"
+Repository = "https://github.com/BrowserWorkbench/browser-workbench"
+Issues = "https://github.com/BrowserWorkbench/browser-workbench/issues"
+
+[project.optional-dependencies]
+capture = [
+    "httpx==0.28.1",
+    "mitmproxy==12.3.1",
+    "websockets==17.4",
+    # Retain the tested security versions within official mitmproxy constraints.
+    "certifi==2026.10.23",
+    "cryptography==50.0.2",
+    "h2==4.4.1",
+    "tornado==6.5.10",
+    "pyopenssl==26.4.0",
+    "werkzeug==3.1.9",
+]
+browser = [
+    "cloakbrowser==0.6.5",
+    # CloakBrowser 0.6 uses Playwright internals removed in 1.65.
+    "playwright==1.64.1",
+    "certifi==2026.10.23",
+]
+iv8 = ["iv8==0.1.4"]
+http = ["curl_cffi[cli]==0.17.0", "certifi==2026.10.23"]
+http-go = ["requests-go==1.0.10b1", "certifi==2026.10.23", "urllib3[brotli,zstd]==2.8.0"]
+# Container services only; keep the desktop control CLI dependency-free.
+desktop = ["supervisor==4.3.0", "websockify==0.13.0"]
+
+[project.scripts]
+browserctl = "browser_workbench.cli:main"
+mitmctl = "browser_workbench.flows:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/browser_workbench"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/runtime",
+    "/skills",
+    "/scripts",
+    "/assets",
+    "/docs",
+    "/legal",
+    "/tests",
+    "/.github",
+    "/.agents",
+    "/.codex-plugin",
+    "/plugin.json",
+    "/Dockerfile",
+    "/.dockerignore",
+    "/.gitignore",
+    "/pyproject.toml",
+    "/README.md",
+    "/README.en.md",
+    "/LICENSE",
+    "/THIRD_PARTY_NOTICES.md",
+    "/CONTRIBUTING.md",
+    "/SECURITY.md",
+    "/PRIVACY.md",
+    "/CHANGELOG.md",
+    "/.editorconfig",
+    "/.prettierrc.json",
+    "/.prettierignore",
+    "/.taplo.toml",
+]
+exclude = [
+    "**/node_modules/**",
+    "**/__pycache__/**",
+    "**/*.pyc",
+    "/tests/fixtures/cookie_webpack/dist/**",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+force-exclude = true
+extend-exclude = ["runtime/jsrpc/vendor"]
+extend-include = [
+    "scripts/browserctl",
+    "runtime/close-browser",
+    "runtime/healthcheck",
+    "runtime/mitmctl",
+    "runtime/open-browser",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+docstring-code-format = false
