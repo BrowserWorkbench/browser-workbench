@@ -19,14 +19,7 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
-from cloakbrowser import launch_persistent_context
-
-from cloakbrowser_fingerprint_demo import (
-    DEFAULT_SEED,
-    DEFAULT_TEST_URL,
-    fingerprint_args,
-    read_visible_fingerprint,
-)
+from cloakbrowser_profile import DEFAULT_TEST_URL, add_fingerprint_options, read_visible_fingerprint
 
 
 DEFAULT_PROXY = "http://127.0.0.1:8080"
@@ -54,22 +47,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=Path(os.getenv("CLOAKBROWSER_PROFILE_DIR", default_profile)),
         help="persistent Chromium profile directory",
     )
-    parser.add_argument(
-        "--seed",
-        type=int,
-        default=int(os.getenv("CLOAKBROWSER_FINGERPRINT_SEED", DEFAULT_SEED)),
-        help="deterministic fingerprint seed; reuse it with the same profile",
-    )
-    parser.add_argument(
-        "--locale",
-        default=os.getenv("CLOAKBROWSER_LOCALE", "zh-CN"),
-        help="BCP 47 browser locale",
-    )
-    parser.add_argument(
-        "--timezone",
-        default=os.getenv("CLOAKBROWSER_TIMEZONE", "Asia/Shanghai"),
-        help="IANA timezone",
-    )
+    add_fingerprint_options(parser)
     parser.add_argument(
         "--proxy",
         default=os.getenv("CLOAKBROWSER_PROXY") or DEFAULT_PROXY,
@@ -178,6 +156,8 @@ def _remove_owned_pid_file(path: Path) -> None:
 
 def main() -> None:
     args = parse_args()
+    from cloakbrowser import launch_persistent_context
+
     profile_dir = args.profile_dir.expanduser().resolve()
     pid_file = args.pid_file.expanduser()
     profile_dir.mkdir(parents=True, exist_ok=True)
@@ -192,7 +172,7 @@ def main() -> None:
     signal.signal(signal.SIGINT, request_shutdown)
     signal.signal(signal.SIGTERM, request_shutdown)
 
-    browser_args = [*fingerprint_args(args.seed), "--disable-quic"]
+    browser_args = [*args.profile.chromium_args(args.seed), "--disable-quic"]
     if args.debug_port:
         browser_args.extend(
             [
@@ -204,6 +184,7 @@ def main() -> None:
 
     print(f"pid: {os.getpid()} ({pid_file})")
     print(f"profile: {profile_dir}")
+    print(f"fingerprint profile: {args.profile.name}")
     print(f"fingerprint seed: {args.seed}")
     print(f"target: {args.url}")
     print(f"locale/timezone: {args.locale} / {args.timezone}")

@@ -12,15 +12,10 @@ import os
 import time
 from pathlib import Path
 
-from cloakbrowser import launch_persistent_context
+from cloakbrowser_profile import DEFAULT_TEST_URL, add_fingerprint_options, read_visible_fingerprint
 
 
-DEFAULT_TEST_URL = "https://www.browserscan.net/zh"
-DEFAULT_SEED = 42617
-DEFAULT_SCREEN = {"width": 1920, "height": 1080}
-
-
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     default_profile = Path(__file__).with_name("profiles") / "cloakbrowser-demo"
     parser = argparse.ArgumentParser(
         description="Open a public fingerprint test with a spoofed desktop identity."
@@ -36,22 +31,7 @@ def parse_args() -> argparse.Namespace:
         default=Path(os.getenv("CLOAKBROWSER_PROFILE_DIR", default_profile)),
         help="persistent Chromium profile directory",
     )
-    parser.add_argument(
-        "--seed",
-        type=int,
-        default=int(os.getenv("CLOAKBROWSER_FINGERPRINT_SEED", DEFAULT_SEED)),
-        help="deterministic fingerprint seed; reuse it with the same profile",
-    )
-    parser.add_argument(
-        "--locale",
-        default=os.getenv("CLOAKBROWSER_LOCALE", "zh-CN"),
-        help="BCP 47 browser locale",
-    )
-    parser.add_argument(
-        "--timezone",
-        default=os.getenv("CLOAKBROWSER_TIMEZONE", "Asia/Shanghai"),
-        help="IANA timezone",
-    )
+    add_fingerprint_options(parser)
     parser.add_argument(
         "--proxy",
         default=os.getenv("CLOAKBROWSER_PROXY"),
@@ -68,71 +48,17 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="run without a visible VNC window",
     )
-    return parser.parse_args()
-
-
-def fingerprint_args(seed: int) -> list[str]:
-    """Return one internally consistent Windows desktop identity."""
-    if not 1 <= seed <= 2_147_483_647:
-        raise ValueError("--seed must be between 1 and 2147483647")
-
-    return [
-        f"--fingerprint={seed}",
-        "--fingerprint-platform=windows",
-        "--fingerprint-brand=Chrome",
-        "--fingerprint-hardware-concurrency=8",
-        "--fingerprint-device-memory=8",
-        f"--fingerprint-screen-width={DEFAULT_SCREEN['width']}",
-        f"--fingerprint-screen-height={DEFAULT_SCREEN['height']}",
-        "--start-maximized",
-    ]
-
-
-def read_visible_fingerprint(page) -> dict:
-    """Read the browser-facing values that a detection page can observe."""
-    return page.evaluate(
-        """() => {
-            const canvas = document.createElement('canvas');
-            const gl = canvas.getContext('webgl');
-            const debug = gl && gl.getExtension('WEBGL_debug_renderer_info');
-            return {
-                userAgent: navigator.userAgent,
-                platform: navigator.platform,
-                language: navigator.language,
-                languages: navigator.languages,
-                hardwareConcurrency: navigator.hardwareConcurrency,
-                deviceMemory: navigator.deviceMemory ?? null,
-                webdriver: navigator.webdriver,
-                plugins: navigator.plugins.length,
-                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                screen: {
-                    width: screen.width,
-                    height: screen.height,
-                    availWidth: screen.availWidth,
-                    availHeight: screen.availHeight,
-                    colorDepth: screen.colorDepth,
-                },
-                viewport: {
-                    innerWidth: window.innerWidth,
-                    innerHeight: window.innerHeight,
-                    outerWidth: window.outerWidth,
-                    outerHeight: window.outerHeight,
-                    devicePixelRatio: window.devicePixelRatio,
-                },
-                webgl: debug ? {
-                    vendor: gl.getParameter(debug.UNMASKED_VENDOR_WEBGL),
-                    renderer: gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
-                } : null,
-            };
-        }"""
-    )
+    return parser.parse_args(argv)
 
 
 def main() -> None:
     args = parse_args()
+    from cloakbrowser import launch_persistent_context
+
     args.profile_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"profile: {args.profile_dir}")
+    print(f"fingerprint profile: {args.profile.name}")
     print(f"fingerprint seed: {args.seed}")
     print(f"target: {args.url}")
     print(f"locale/timezone: {args.locale} / {args.timezone}")
@@ -142,7 +68,7 @@ def main() -> None:
         args.profile_dir,
         headless=args.headless,
         proxy=args.proxy,
-        args=fingerprint_args(args.seed),
+        args=args.profile.chromium_args(args.seed),
         locale=args.locale,
         timezone=args.timezone,
         humanize=True,

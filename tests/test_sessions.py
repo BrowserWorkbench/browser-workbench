@@ -189,9 +189,10 @@ class SessionNamingTests(unittest.TestCase):
         self.store.save_session(session)
         sessions.recreate(self.store, session["id"])
         spec = "type=bind,source=/System/Library/Fonts,target=/usr/local/share/fonts/macos,readonly"
-        self.assertEqual(
-            [args.count(spec) for args in self.host.calls if args[0] == "create"], [1, 1]
-        )
+        creates = [args for args in self.host.calls if args[0] == "create"]
+        self.assertEqual([args.count(spec) for args in creates], [1, 1])
+        for args in creates:
+            self.assertIn("WORKBENCH_HOST_OS=Darwin", args)
 
     def test_custom_font_directory_opt_out_and_linux_targets(self):
         source = "/Shared Fonts, Family"
@@ -213,6 +214,8 @@ class SessionNamingTests(unittest.TestCase):
                 create = next(args for args in reversed(self.host.calls) if args[0] == "create")
                 fonts = [next(csv.reader([arg])) for arg in create if destination in arg]
                 self.assertEqual(fonts, expected)
+                environment = [create[i + 1] for i, arg in enumerate(create) if arg == "-e"]
+                self.assertIn(f"WORKBENCH_HOST_OS={system}", environment)
 
     def test_unshared_macos_fonts_preserve_running_container_on_recreate(self):
         self.host.host_os = "Darwin"
