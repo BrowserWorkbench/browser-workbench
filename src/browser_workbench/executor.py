@@ -66,8 +66,11 @@ class Executor:
         info = json.loads(self.docker("info", "--format", "{{json .}}").stdout)
         if info.get("OSType") != "linux":
             raise WorkbenchError("Linux containers are required")
+        # Docker Desktop and other macOS engines report Linux from their VM.
+        system, hostname = self.run(["uname", "-sn"]).stdout.decode().strip().split(maxsplit=1)
         return {
-            "hostname": self.run(["hostname"]).stdout.decode().strip(),
+            "hostname": hostname,
+            "os": system,
             "docker_name": info.get("Name"),
             "docker_id": info.get("ID"),
             "architecture": info.get("Architecture"),

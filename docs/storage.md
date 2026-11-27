@@ -52,6 +52,12 @@ browserctl --target server session start --project /local/project \
 
 新容器使用目标用户的 UID/GID 写入绑定目录。rootless Docker 使用容器内 root 对应宿主机用户。
 
+## macOS 宿主机字体
+
+在 Mac 上创建或重建工作台时，容器将宿主机的 `/System/Library/Fonts` 只读挂载到 `/usr/local/share/fonts/macos`，供 Fontconfig 和浏览器使用。通过 SSH 使用 Mac 时，字体来自那台 Mac。Linux 目标继续使用镜像内的字体。已有容器在下次 `session recreate` 时应用挂载。
+
+添加目标时可用 `--macos-font-dir /绝对路径` 选择其他字体目录，或用 `--no-macos-fonts` 关闭挂载。路径位于目标主机，容器可以读取所选目录中的文件。如果 Docker Desktop 提示 `Mounts denied`，请将该目录加入文件共享设置。字体文件只在运行时挂载。
+
 ## CloakBrowser 共享缓存
 
 运行主机的共享缓存位于 `~/.BrowserWorkbench/runtimes/cloakbrowser/linux-amd64/` 或 `~/.BrowserWorkbench/runtimes/cloakbrowser/linux-arm64/`，内部按浏览器版本保存。`~` 在运行 Docker 的目标主机展开，SSH 模式下使用服务器登录用户的家目录。每个环境挂载当前架构的缓存到 `/cache/cloakbrowser`。项目 profile、CA 和凭据保存在会话数据目录。

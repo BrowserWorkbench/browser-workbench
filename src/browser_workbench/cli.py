@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import __version__, diagnostics, environment, images, recordings, sessions, rpc, http_client
 from .access import choose_tunnel_port, connection_links, tunnel_command, ui
-from .config import Store, WorkbenchError, write_json
+from .config import MACOS_SYSTEM_FONTS, Store, WorkbenchError, write_json
 from .executor import executor
 
 
@@ -52,6 +52,20 @@ def parser():
     )
     add.add_argument(
         "--runtime-home", help="target runtime cache root (default: ~/.BrowserWorkbench)"
+    )
+    fonts = add.add_mutually_exclusive_group()
+    fonts.add_argument(
+        "--macos-font-dir",
+        default=MACOS_SYSTEM_FONTS,
+        metavar="PATH",
+        help=f"read-only font directory on a macOS target (default: {MACOS_SYSTEM_FONTS})",
+    )
+    fonts.add_argument(
+        "--no-macos-fonts",
+        dest="macos_font_dir",
+        action="store_const",
+        const=None,
+        help="disable the host font mount on a macOS target",
     )
     target.add_parser("list")
     use = target.add_parser("use")
@@ -340,6 +354,8 @@ def main(argv=None):
                     target["project_dir"] = args.project_dir
                 if args.runtime_home:
                     target["runtime_home"] = args.runtime_home
+                if args.macos_font_dir != MACOS_SYSTEM_FONTS:
+                    target["macos_font_dir"] = args.macos_font_dir
                 store.add_target(args.name, target)
             elif args.action == "use":
                 store.target(args.name)
