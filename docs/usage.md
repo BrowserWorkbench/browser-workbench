@@ -55,6 +55,15 @@
 
 浏览器抓包支持 HTTP/2。QUIC／HTTP/3 在该路径下关闭。
 
+CloakBrowser 按运行 Docker 的宿主机选择默认指纹，SSH 模式按远端主机选择。两套配置的语言均为 `zh-CN`，时区均为 `Asia/Shanghai`。
+
+| Docker 宿主机 | 浏览器平台 | 种子 | 屏幕 | 设备内存 |
+| --- | --- | --- | --- | --- |
+| macOS | macOS，预设名 `mba-m3-13` | 54321 | 1470×956，任务栏 25 像素 | 16 GB |
+| 其他系统 | Windows | 42617 | 1920×1080 | 8 GB |
+
+Mac 预设将平台版本设为 `27.2.1`，关闭指纹噪声，存储配额余量设为 10240 MB。字体挂载可独立配置。使用这个默认选择需要更新控制端和镜像，再创建或重建会话。[宿主机字体](storage.md#macos-宿主机字体)
+
 noVNC、mitmweb 和 CDP 共用一个入口。连接 MCP 时，直接使用 `session ui SESSION` 返回的 `cdp` 地址。SSH 模式在建立隧道后使用实际报告的本机地址。[单端口路由与 CDP 调试](../skills/browser-capture/references/network-debugging.md)
 
 ## 服务器模式和镜像传输

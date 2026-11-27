@@ -187,6 +187,8 @@ def run_container(store, ex, session, font_mount):
             f"workbench-{gateway_port}",
             "-e",
             f"WORKBENCH_DESKTOP_NAME={gateway_port}",
+            "-e",
+            f"WORKBENCH_HOST_OS={session['host'].get('os', 'Linux')}",
             "--label",
             f"{LABEL}={session['id']}",
             "--shm-size",
