@@ -59,15 +59,16 @@ def prepare(ex, host, session_id, project=None, remote_project=None):
     return str(local_project), storage
 
 
-def mount(source, destination):
+def mount(source, destination, *, readonly=False):
     # Docker --mount uses CSV; quote values rather than interpreting commas as options.
     import csv
     import io
 
     stream = io.StringIO()
-    csv.writer(stream, lineterminator="").writerow(
-        ["type=bind", "source=" + source, "target=" + destination]
-    )
+    fields = ["type=bind", "source=" + source, "target=" + destination]
+    if readonly:
+        fields.append("readonly")
+    csv.writer(stream, lineterminator="").writerow(fields)
     return stream.getvalue()
 
 

@@ -11,7 +11,7 @@ import sys
 import time
 import uuid
 
-from .config import Store, WorkbenchError
+from .config import MACOS_SYSTEM_FONTS, Store, WorkbenchError
 from . import cloak_download, storage
 from .executor import executor
 from .ports import allocate, unavailable_ports
@@ -20,6 +20,7 @@ IMAGE = "browserworkbench/browser-workbench:0.7.0"
 LABEL = "io.browser-workbench.session"
 NETWORK_LABEL = "io.browser-workbench.network"
 NETWORK_VERSION = "single-port-v2"
+FONT_MOUNTPOINT = "/usr/local/share/fonts/macos"
 
 
 class SessionOperationError(WorkbenchError):
@@ -88,7 +89,35 @@ def require_image(ex, image, project_storage=False, host=None):
     return data
 
 
-def run_container(store, ex, session):
+def prepare_font_mount(ex, session, *, replacing=False):
+    source = session["target"].get("macos_font_dir", MACOS_SYSTEM_FONTS)
+    if session["host"].get("os") != "Darwin" or source is None:
+        return None
+    mount = storage.mount(source, FONT_MOUNTPOINT, readonly=True)
+    # Docker also accepts files as bind sources. Check custom directories up front,
+    # and recheck sharing before removing an existing desktop.
+    if replacing or source != MACOS_SYSTEM_FONTS:
+        result = ex.docker(
+            "run",
+            "--rm",
+            "--pull=never",
+            "--network=none",
+            "--mount",
+            mount,
+            "--entrypoint",
+            "/usr/bin/test",
+            session["image"],
+            "-d",
+            FONT_MOUNTPOINT,
+            check=False,
+        )
+        if result.returncode:
+            detail = result.stderr.decode(errors="replace").strip() or "expected a directory"
+            raise WorkbenchError(f"cannot mount macOS font directory {source}: {detail}")
+    return mount
+
+
+def run_container(store, ex, session, font_mount):
     # Ask the selected execution host, so SSH control uses the target's timezone.
     stamp = ex.run(["date", "+%y%m%d_%H%M"]).stdout.decode().strip()
     if not re.fullmatch(r"[0-9]{6}_[0-9]{4}", stamp):
@@ -118,6 +147,8 @@ def run_container(store, ex, session):
             if layout
             else ["--mount", f"type=volume,source={session['volume']},target=/data"]
         )
+        if font_mount:
+            mounts.extend(["--mount", font_mount])
         identity = []
         if layout:
             uid, gid = (0, 0) if session["host"].get("rootless") else (layout["uid"], layout["gid"])
@@ -291,7 +322,7 @@ def start(
     try:
         with _creation_history(store, session, cwd, "start"):
             cloak_download.ensure(ex, image, host, layout)
-            run_container(store, ex, session)
+            run_container(store, ex, session, prepare_font_mount(ex, session))
             ex.docker(
                 "exec",
                 "-i",
@@ -367,6 +398,7 @@ def recreate(store: Store, session_id: str):
             )
             layout.update(uid=session["storage"]["uid"], gid=session["storage"]["gid"])
             cloak_download.ensure(ex, session["image"], session["host"], layout)
+        font_mount = prepare_font_mount(ex, session, replacing=True)
         if data["State"]["Running"]:
             stop_for_shutdown(ex, session)
             ex.docker("exec", session["container"], "/opt/workbench/close-browser")
@@ -374,7 +406,7 @@ def recreate(store: Store, session_id: str):
         ex.docker("rm", session["container"])  # No --volumes: CA, captures and profiles survive.
         session["status"] = "recreating"
         store.save_session(session)
-        run_container(store, ex, session)
+        run_container(store, ex, session, font_mount)
         return wait_ready(store, session, ex)
 
 

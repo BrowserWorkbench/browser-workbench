@@ -104,6 +104,49 @@ class ControlTests(unittest.TestCase):
             ["/Applications/Docker App/bin/docker", "--context", "default", "info"],
         )
 
+    def test_host_os_is_read_from_the_selected_target(self):
+        ex = executor({"transport": "ssh", "ssh_alias": "test-host"})
+        replies = [
+            b'[{"Endpoints":{"docker":{"Host":"unix:///test.sock"}}}]',
+            b'{"OSType":"linux","Architecture":"aarch64"}',
+            b"Darwin test-host\n",
+        ]
+        with patch(
+            "browser_workbench.executor.subprocess.run",
+            side_effect=[Mock(returncode=0, stdout=reply) for reply in replies],
+        ) as run:
+            host = ex.inspect_host()
+        self.assertEqual((host["os"], host["hostname"]), ("Darwin", "test-host"))
+        self.assertEqual(run.call_args.args[0], ex.command(["uname", "-sn"]))
+
+    def test_target_add_preserves_font_policy_and_requires_absolute_paths(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch("sys.stdout", new_callable=io.StringIO),
+        ):
+            for name, options in (
+                ("default-fonts", []),
+                ("custom-fonts", ["--macos-font-dir", "/Shared Fonts"]),
+                ("disabled-fonts", ["--no-macos-fonts"]),
+            ):
+                args = [
+                    "--home",
+                    directory,
+                    "target",
+                    "add",
+                    name,
+                    "--transport",
+                    "local",
+                    *options,
+                ]
+                self.assertEqual(cli.main(args), 0)
+            targets = Store(Path(directory)).config()["targets"]
+            self.assertNotIn("macos_font_dir", targets["default-fonts"])
+            self.assertEqual(targets["custom-fonts"]["macos_font_dir"], "/Shared Fonts")
+            self.assertIsNone(targets["disabled-fonts"]["macos_font_dir"])
+        with self.assertRaises(WorkbenchError):
+            validate_target({"transport": "local", "macos_font_dir": "relative/fonts"})
+
     def test_corrupt_image_never_reaches_docker(self):
         with tempfile.TemporaryDirectory() as directory:
             archive = Path(directory) / "image.tar"

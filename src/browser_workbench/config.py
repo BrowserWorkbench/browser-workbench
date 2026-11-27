@@ -8,6 +8,8 @@ import re
 import tempfile
 from pathlib import Path
 
+MACOS_SYSTEM_FONTS = "/System/Library/Fonts"
+
 
 class WorkbenchError(RuntimeError):
     pass
@@ -24,6 +26,13 @@ def validate_target(target: dict) -> dict:
         raise WorkbenchError("transport must be local or ssh")
     if target.get("mirror", "global") not in {"global", "cn-ustc"}:
         raise WorkbenchError("mirror must be global or cn-ustc")
+    font_dir = target.get("macos_font_dir")
+    if font_dir is not None and (
+        not isinstance(font_dir, str)
+        or not font_dir.startswith("/")
+        or any(c in font_dir for c in "\x00\r\n")
+    ):
+        raise WorkbenchError("macOS font directory must be an absolute path on the target")
     binary = target.get("docker_bin", "docker")
     if not isinstance(binary, str) or not binary or "\x00" in binary or binary.startswith("-"):
         raise WorkbenchError("docker_bin must be an executable name or absolute path")

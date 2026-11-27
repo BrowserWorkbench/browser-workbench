@@ -1,6 +1,7 @@
 """Container names follow allocated ports without weakening session ownership."""
 
 import copy
+import csv
 from contextlib import redirect_stderr
 from io import StringIO
 import json
@@ -19,6 +20,8 @@ class DockerHost:
     def __init__(self):
         self.target = {"transport": "ssh"}
         self.stamp = "260910_1704"
+        self.host_os = "Linux"
+        self.fonts_shared = True
         self.image_labels = {
             sessions.NETWORK_LABEL: sessions.NETWORK_VERSION,
             "io.browser-workbench.storage": "project-bind-v1",
@@ -31,7 +34,7 @@ class DockerHost:
         self.download_failure = False
 
     def inspect_host(self):
-        return {"docker_id": "test-daemon"}
+        return {"docker_id": "test-daemon", "os": self.host_os}
 
     def run(self, argv):
         if argv[0] == "python3":
@@ -51,6 +54,9 @@ class DockerHost:
         output, error = b"", b""
         if args[:2] == ("image", "inspect"):
             output = json.dumps([{"Config": {"Labels": self.image_labels}}]).encode()
+        elif args[0] == "run" and "/usr/bin/test" in args:
+            if not self.fonts_shared:
+                error = b"Mounts denied"
         elif args[0] == "run":
             if self.download_failure:
                 error = b"CloakBrowser download failed"
@@ -175,6 +181,55 @@ class SessionNamingTests(unittest.TestCase):
         sessions.start(self.store, None)
         relevant = [call[0] for call in self.host.calls if call[0] in {"run", "create"}]
         self.assertEqual(relevant, ["run", "create", "run", "create"])
+
+    def test_default_macos_fonts_are_mounted_read_only_on_create_and_recreate(self):
+        self.host.host_os = "Darwin"
+        session = sessions.start(self.store, None)
+        del session["host"]["os"]  # Session metadata written by earlier versions.
+        self.store.save_session(session)
+        sessions.recreate(self.store, session["id"])
+        spec = "type=bind,source=/System/Library/Fonts,target=/usr/local/share/fonts/macos,readonly"
+        self.assertEqual(
+            [args.count(spec) for args in self.host.calls if args[0] == "create"], [1, 1]
+        )
+
+    def test_custom_font_directory_opt_out_and_linux_targets(self):
+        source = "/Shared Fonts, Family"
+        destination = "target=/usr/local/share/fonts/macos"
+        for name, system, directory, expected in (
+            (
+                "custom-fonts",
+                "Darwin",
+                source,
+                [["type=bind", "source=" + source, destination, "readonly"]],
+            ),
+            ("no-fonts", "Darwin", None, []),
+            ("linux", "Linux", source, []),
+        ):
+            with self.subTest(target=name):
+                self.host.host_os = system
+                self.store.add_target(name, {"transport": "local", "macos_font_dir": directory})
+                sessions.start(self.store, name)
+                create = next(args for args in reversed(self.host.calls) if args[0] == "create")
+                fonts = [next(csv.reader([arg])) for arg in create if destination in arg]
+                self.assertEqual(fonts, expected)
+
+    def test_unshared_macos_fonts_preserve_running_container_on_recreate(self):
+        self.host.host_os = "Darwin"
+        session = sessions.start(self.store, None)
+        self.host.fonts_shared = False
+        with self.assertRaises(WorkbenchError):
+            sessions.recreate(self.store, session["id"])
+        self.assertTrue(self.host.find(session["container_id"])["State"]["Running"])
+        self.assertFalse(any(call[0] in {"stop", "rm"} for call in self.host.calls))
+
+    def test_invalid_custom_font_mount_fails_before_workbench_creation(self):
+        self.host.host_os = "Darwin"
+        self.host.fonts_shared = False
+        self.store.add_target("bad-fonts", {"transport": "local", "macos_font_dir": "/Bad Fonts"})
+        with self.assertRaisesRegex(sessions.SessionOperationError, "cannot mount.*Bad Fonts"):
+            sessions.start(self.store, "bad-fonts")
+        self.assertFalse(self.host.containers)
 
     def test_download_failure_aborts_creation_and_preserves_running_session_on_recreate(self):
         self.host.download_failure = True
