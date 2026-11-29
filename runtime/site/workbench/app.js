@@ -5,10 +5,25 @@ const origin = window.location.origin;
 byId("origin").textContent = origin;
 byId("cdp-address").value = origin;
 
-// Fragments never travel in HTTP requests. Keep credentials in this tab's URL
-// and memory only: no embedded runtime secrets, cookies, or browser storage.
+// Read the card's credentials from the fragment. Manual edits live only in this page.
+let credentials = new URLSearchParams(window.location.hash.slice(1));
+const dialog = byId("credentials-dialog");
+const form = byId("credentials-form");
+const vncInput = byId("vnc-password");
+const mitmInput = byId("mitm-token");
+let openAfterSave = null;
+
+function setToolLink(service, url) {
+  const link = byId(service + "-link");
+  if (url) link.href = url.href;
+  else link.removeAttribute("href");
+  link.hidden = !url;
+  byId(service + "-unlock").hidden = Boolean(url);
+}
+
 function prepareLinks() {
-  const credentials = new URLSearchParams(window.location.hash.slice(1));
+  const vnc = credentials.get("vnc");
+  const mitm = credentials.get("mitm");
   const desktop = new URL("/novnc/vnc.html", origin);
   desktop.search = new URLSearchParams({
     autoconnect: "1",
@@ -16,23 +31,55 @@ function prepareLinks() {
     path: "/novnc/websockify",
   });
   const capture = new URL("/mitmweb/", origin);
-  if (credentials.get("vnc"))
-    desktop.hash = new URLSearchParams({ password: credentials.get("vnc") })
-      .toString()
-      .replaceAll("+", "%20");
-  if (credentials.get("mitm")) capture.searchParams.set("token", credentials.get("mitm"));
-  byId("novnc-link").href = desktop.href;
-  byId("mitmweb-link").href = capture.href;
+  // noVNC decodes fragment values with decodeURIComponent, including literal spaces.
+  if (vnc) desktop.hash = new URLSearchParams({ password: vnc }).toString().replaceAll("+", "%20");
+  if (mitm) capture.searchParams.set("token", mitm);
+  setToolLink("novnc", vnc && desktop);
+  setToolLink("mitmweb", mitm && capture);
   const rpc = new URL("/jsrpc/", origin);
   if (credentials.get("rpc")) rpc.hash = new URLSearchParams({ token: credentials.get("rpc") });
   byId("jsrpc-link").href = rpc.href;
-  byId("credential-note").textContent =
-    credentials.get("vnc") && credentials.get("mitm")
-      ? "访问凭据已随入口链接载入，直接打开桌面或抓包界面即可。各工具将在新标签页中打开。"
-      : "从环境信息卡中的「打开工作台」进入，可自动携带访问凭据；直接打开工具也可以手动登录。";
+  byId("credential-note").textContent = vnc && mitm ? "凭据已就绪" : "设置凭据";
 }
 prepareLinks();
-window.addEventListener("hashchange", prepareLinks);
+window.addEventListener("hashchange", () => {
+  if (dialog.open) dialog.close();
+  credentials = new URLSearchParams(window.location.hash.slice(1));
+  prepareLinks();
+});
+
+function openCredentials(service = null) {
+  openAfterSave = service;
+  byId("vnc-field").hidden = service === "mitmweb";
+  byId("mitm-field").hidden = service === "novnc";
+  vncInput.required = service === "novnc";
+  mitmInput.required = service === "mitmweb";
+  vncInput.value = credentials.get("vnc") || "";
+  mitmInput.value = credentials.get("mitm") || "";
+  const titles = { novnc: "noVNC 访问密码", mitmweb: "mitmweb 访问令牌" };
+  byId("credentials-title").textContent = titles[service] || "访问凭据";
+  byId("credentials-save").textContent = service ? "保存并打开" : "保存";
+  dialog.showModal();
+  (service === "mitmweb" ? mitmInput : vncInput).focus();
+}
+
+byId("credentials-open").addEventListener("click", () => openCredentials());
+byId("novnc-unlock").addEventListener("click", () => openCredentials("novnc"));
+byId("mitmweb-unlock").addEventListener("click", () => openCredentials("mitmweb"));
+byId("credentials-close").addEventListener("click", () => dialog.close());
+dialog.addEventListener("close", () => form.reset());
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (openAfterSave !== "mitmweb") credentials.set("vnc", vncInput.value);
+  if (openAfterSave !== "novnc") credentials.set("mitm", mitmInput.value);
+  prepareLinks();
+  dialog.close();
+  if (openAfterSave) {
+    const link = byId(openAfterSave + "-link");
+    link.focus();
+    link.click();
+  }
+});
 // Preserve the authenticated entry when clicking the brand.
 document.querySelector(".brand").addEventListener("click", (event) => {
   event.preventDefault();
