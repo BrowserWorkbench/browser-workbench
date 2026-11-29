@@ -30,9 +30,9 @@
 
 `session start`、`resume`、`recreate` 的 `ui` 字段及 `session ui` 会直接给出一键访问链接：noVNC 使用 `/novnc/vnc.html?autoconnect=1&resize=scale&path=%2Fnovnc%2Fwebsockify#password=...` 自动连接并缩放桌面；mitmweb 使用 `/mitmweb/?token=...` 自动认证。插件会以可点击的 Markdown 链接呈现，无需另填密码。端口和凭据取自当前会话，示例端口不能固定套用。需要单独查看密码时仍可运行 `session credentials SESSION`。
 
-统一首页 `/` 展示三个入口卡片：noVNC、mitmweb、CDP。`ui.home` 和信息卡的「打开工作台」提供导航链接，带入每个会话的访问凭据；点击桌面或抓包会在新标签页打开。CDP 支持复制 HTTP 地址、查看 discovery 和自动刷新就绪状态。地址取浏览器当前 origin，因此本机映射或 SSH 改端口都无需另配导航。页面适配电脑与手机，无外部 CDN 依赖。
+从环境信息卡点击「打开工作台」或使用 `ui.home` 进入导航页。noVNC 链接会带上本会话的 VNC 密码，mitmweb 链接会带上对应的访问令牌，点击后在新标签页登录。直接输入网关地址时，可在右上角设置两项凭据，也可点击某个工具时单独填写。手动输入的凭据仅在当前页面有效。
 
-导航凭据只通过 URL fragment 传入页面，再填入工具链接，不写入静态文件、localStorage 或 sessionStorage。首页本身不要求登录；直接打开裸地址也能导航，但桌面、抓包仍要求各自的凭据。请从信息卡进入以使用一键认证。`mitmctl` 从宿主机直连网关时，使用 `--url http://127.0.0.1:PORT/mitmweb`；容器内 `flows` 工作流不变。
+CDP 卡片显示浏览器就绪状态，可复制当前网关地址或打开连接详情。JsRpc 提供按需导出页面函数的入口。所有地址随当前网关端口变化，本机和 SSH 共用这套导航。`mitmctl` 从宿主机连接时使用 `--url http://127.0.0.1:PORT/mitmweb`。
 
 创建、恢复和重建后，插件会展示环境信息卡，列出访问入口、状态和数据路径。CLI 默认输出 JSON，使用 `--format markdown` 可直接查看卡片。
 

@@ -8,7 +8,7 @@ import sys
 import subprocess
 import base64
 import io
-from urllib.parse import urlsplit, urlunsplit, parse_qs
+from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 from playwright.sync_api import expect, sync_playwright
 from mitmproxy import connection, http
@@ -19,6 +19,72 @@ from http_fingerprint_fixture import ZSTD_BODY, ZSTD_FRAMES
 def internal_url(url, port):
     parts = urlsplit(url)
     return urlunsplit((parts.scheme, f"127.0.0.1:{port}", parts.path, parts.query, parts.fragment))
+
+
+def check_navigation_credentials(browser, base):
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        page.goto(base + "/")
+        desktop = page.locator("#novnc-link")
+        capture = page.locator("#mitmweb-link")
+        vnc = page.locator("#vnc-password")
+        token = page.locator("#mitm-token")
+        dialog = page.locator("#credentials-dialog")
+        for link in (desktop, capture):
+            expect(link).to_be_hidden()
+            assert link.get_attribute("href") is None
+
+        # One manually supplied credential unlocks just its tool, in this page only.
+        password = "a +&%#=!"
+        page.locator("#credentials-open").click()
+        vnc.fill(password)
+        page.locator("#credentials-save").click()
+        expect(desktop).to_be_visible()
+        href = urlsplit(desktop.get_attribute("href"))
+        assert href.netloc == urlsplit(base).netloc and href.path == "/novnc/vnc.html"
+        assert parse_qs(href.fragment) == {"password": [password]} and "+" not in href.fragment
+        assert "password" not in parse_qs(href.query)
+        assert capture.get_attribute("href") is None
+        assert not urlsplit(page.url).fragment
+
+        # Stub only the popup destination so invented credentials never reach a service.
+        context.route("**/mitmweb/**", lambda route: route.fulfill(status=200, body="fixture"))
+        page.locator("#mitmweb-unlock").click()
+        expect(vnc).to_be_hidden()
+        expect(token).to_be_focused()
+        example_token = "test +/&%#="
+        token.fill(example_token)
+        with page.expect_popup() as popup:
+            page.locator("#credentials-save").click()
+        target = popup.value
+        target.wait_for_load_state()
+        address = urlsplit(target.url)
+        assert address.netloc == urlsplit(base).netloc and address.path == "/mitmweb/"
+        assert parse_qs(address.query) == {"token": [example_token]}
+        target.close()
+        expect(dialog).to_be_hidden()
+        assert urlsplit(desktop.get_attribute("href")) == href
+        assert page.evaluate("localStorage.length + sessionStorage.length") == 0
+        assert page.url == base + "/"
+
+        # Loading a different card discards stale manual and fragment credentials.
+        page.evaluate("(value) => location.hash = value", urlencode({"mitm": "card +token"}))
+        expect(desktop).to_be_hidden()
+        assert desktop.get_attribute("href") is None
+        assert parse_qs(urlsplit(capture.get_attribute("href")).query) == {"token": ["card +token"]}
+        page.locator("#novnc-unlock").click()
+        expect(token).to_be_hidden()
+        expect(vnc).to_be_focused()
+        vnc.fill("discard")
+        page.locator("#credentials-close").click()
+        expect(dialog).to_be_hidden()
+        expect(desktop).to_be_hidden()
+        page.evaluate("location.hash = ''")
+        expect(capture).to_be_hidden()
+        assert capture.get_attribute("href") is None
+    finally:
+        context.close()
 
 
 def main():
@@ -54,6 +120,8 @@ def main():
             args=["--no-sandbox", "--disable-dev-shm-usage", "--no-proxy-server"],
         )
         try:
+            check_navigation_credentials(browser, base)
+            report["tests"].append("navigation_manual_credentials_partial_and_replaced_fragment")
             context = browser.new_context(
                 viewport={"width": 1360, "height": 970},
                 permissions=["clipboard-read", "clipboard-write"],
