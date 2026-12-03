@@ -1,6 +1,6 @@
 {
   "name": "browser-workbench",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "A browser analysis workbench for local Docker or your own SSH server: operate Chromium or CloakBrowser, inspect HTTP/HTTPS/WebSocket traffic, investigate JavaScript with CDP and iv8, record the desktop, and build or transfer container images.",
   "author": {
     "name": "KingFalse",

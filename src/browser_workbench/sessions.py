@@ -16,7 +16,7 @@ from . import cloak_download, storage
 from .executor import executor
 from .ports import allocate, unavailable_ports
 
-IMAGE = "browserworkbench/browser-workbench:0.7.0"
+IMAGE = "browserworkbench/browser-workbench:0.7.1"
 LABEL = "io.browser-workbench.session"
 NETWORK_LABEL = "io.browser-workbench.network"
 NETWORK_VERSION = "single-port-v2"

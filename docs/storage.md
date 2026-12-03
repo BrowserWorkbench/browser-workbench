@@ -72,7 +72,7 @@ browserctl --target server session start --project /local/project \
 
 ```bash
 python3 scripts/download_cloakbrowser.py --target laptop
-python3 scripts/download_cloakbrowser.py --target server --image browserworkbench/browser-workbench:0.7.0
+python3 scripts/download_cloakbrowser.py --target server --image browserworkbench/browser-workbench:0.7.1
 ```
 
 目标使用 `browserctl target add` 保存的本机或 SSH 配置；省略 `--target` 使用已选择的默认目标。`--home` 指定控制端配置目录，`--image` 指定目标主机已有的镜像。SSH 模式在服务器运行临时容器并保存缓存，控制端无需 Docker。镜像缺失时先显式拉取或构建。

@@ -79,7 +79,7 @@ python3 scripts/browserctl --target laptop image pull
 python3 scripts/browserctl --target server image pull
 ```
 
-省略镜像地址会在目标主机从 GHCR 和 Docker Hub 并行拉取默认版本，使用首个通过兼容性检查的镜像。拉取成功后使用默认本地标签 `browserworkbench/browser-workbench:0.7.0`，可直接启动环境或预下载 CloakBrowser。两边都失败时，查看各自报错并检查运行 Docker 的目标主机网络，待镜像就绪后再继续。SSH 模式下，应检查服务器网络，拉取使用服务器自己的 Docker 登录状态。
+省略镜像地址会在目标主机从 GHCR 和 Docker Hub 并行拉取默认版本，使用首个通过兼容性检查的镜像。拉取成功后使用默认本地标签 `browserworkbench/browser-workbench:0.7.1`，可直接启动环境或预下载 CloakBrowser。两边都失败时，查看各自报错并检查运行 Docker 的目标主机网络，待镜像就绪后再继续。SSH 模式下，应检查服务器网络，拉取使用服务器自己的 Docker 登录状态。
 
 可用版本和架构以发布标签和访问权限为准。指定 `image pull IMAGE` 时只拉取该地址，创建时传入 `session start --image IMAGE`。[GHCR](https://github.com/orgs/BrowserWorkbench/packages/container/package/browser-workbench) · [Docker Hub](https://hub.docker.com/r/browserworkbench/browser-workbench/tags)
 

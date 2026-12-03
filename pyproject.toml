@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "browser-workbench"
-version = "0.7.0"
+version = "0.7.1"
 description = "Local and SSH browser sessions with mitmproxy capture"
 readme = "README.md"
 license = "MIT"
