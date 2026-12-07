@@ -120,6 +120,8 @@ python3 scripts/browserctl --target NAME image pull
 
 Browser Workbench 由 KingFalse 维护，自有代码采用 [MIT 许可证](LICENSE)。第三方组件各自适用其许可，条款、来源和分发方式见 [第三方软件声明](THIRD_PARTY_NOTICES.md) 与 [镜像来源说明](docs/image-sources.md)。[安全问题反馈](SECURITY.md)
 
+感谢 [LINUX DO](https://linux.do/) 社区分享开源项目和开发经验。
+
 - **CloakBrowser** 提供可选浏览器，二进制由运行主机从官方渠道下载。[项目](https://github.com/CloakHQ/CloakBrowser) · [上游回复](https://github.com/CloakHQ/CloakBrowser/issues/599#issuecomment-6181714140)
 - **mitmproxy 与 mitmweb** 提供代理、捕获和流量检查界面。[项目](https://github.com/mitmproxy/mitmproxy)
 - **iv8 Community** 提供离线 JavaScript 执行。感谢 HanZzzzz000 同意开源集成与镜像分发。[项目](https://github.com/HanZzzzz000/iv8) · [上游授权](https://github.com/HanZzzzz000/iv8/issues/39#issuecomment-6310786519)

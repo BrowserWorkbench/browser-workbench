@@ -123,6 +123,8 @@ Plugin packages and source archives are available on GitHub Releases. Container 
 
 KingFalse maintains Browser Workbench. The project's own code is licensed under the MIT License. Third-party components retain their respective licenses. The notices and image documentation list their terms, sources, and distribution methods. [MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Image sources](docs/image-sources.md) · [Report a security issue](SECURITY.md)
 
+Thanks to the [LINUX DO](https://linux.do/) community for sharing open-source projects and development tips.
+
 - **CloakBrowser** provides an optional browser. The Docker host downloads the binary from official sources. [CloakBrowser](https://github.com/CloakHQ/CloakBrowser) · [Upstream reply](https://github.com/CloakHQ/CloakBrowser/issues/599#issuecomment-6181714140)
 - **mitmproxy and mitmweb** provide the proxy, traffic capture, and web interface for inspecting flows. [mitmproxy](https://github.com/mitmproxy/mitmproxy)
 - **iv8 Community** runs JavaScript offline. Thanks to HanZzzzz000 for permitting integration with this open-source project and distribution in the image. [iv8](https://github.com/HanZzzzz000/iv8) · [Upstream permission](https://github.com/HanZzzzz000/iv8/issues/39#issuecomment-6310786519)
