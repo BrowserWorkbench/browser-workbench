@@ -11,7 +11,6 @@ Browser Workbench is a **ChatGPT / Codex desktop plugin** and an **open-source b
 [![Docker Hub image](https://img.shields.io/badge/Docker_Hub-Image-2496ed?style=flat-square&logo=docker&logoColor=white)](https://hub.docker.com/r/browserworkbench/browser-workbench/tags)
 [![MIT license](https://img.shields.io/badge/License-MIT-287a45?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![Supports macOS and Linux](https://img.shields.io/badge/macOS%20%7C%20Linux-4493F8?style=flat-square)](docs/installation.md#先选择执行位置)
-[![LINUX DO](https://img.shields.io/badge/Community-LINUX%20DO-ffb000?style=flat-square)](https://linux.do/)
 
 ## Quick start
 

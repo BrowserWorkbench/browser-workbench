@@ -11,7 +11,6 @@ Browser Workbench 是一个 **ChatGPT / Codex 桌面插件**，也是一个面�
 [![Docker Hub 镜像](https://img.shields.io/badge/Docker_Hub-%E9%95%9C%E5%83%8F-2496ed?style=flat-square&logo=docker&logoColor=white)](https://hub.docker.com/r/browserworkbench/browser-workbench/tags)
 [![MIT 许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-287a45?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![支持 macOS 和 Linux](https://img.shields.io/badge/macOS%20%7C%20Linux-4493F8?style=flat-square)](docs/installation.md#先选择执行位置)
-[![LINUX DO](https://img.shields.io/badge/Community-LINUX%20DO-ffb000?style=flat-square)](https://linux.do/)
 
 ## 快速开始
 
