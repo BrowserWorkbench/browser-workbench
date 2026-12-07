@@ -11,6 +11,7 @@ Browser Workbench is a **ChatGPT / Codex desktop plugin** and an **open-source b
 [![Docker Hub image](https://img.shields.io/badge/Docker_Hub-Image-2496ed?style=flat-square&logo=docker&logoColor=white)](https://hub.docker.com/r/browserworkbench/browser-workbench/tags)
 [![MIT license](https://img.shields.io/badge/License-MIT-287a45?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![Supports macOS and Linux](https://img.shields.io/badge/macOS%20%7C%20Linux-4493F8?style=flat-square)](docs/installation.md#先选择执行位置)
+[![LINUX DO](https://img.shields.io/badge/Community-LINUX%20DO-ffb000?style=flat-square)](https://linux.do/)
 
 ## Quick start
 
@@ -122,6 +123,8 @@ Plugin packages and source archives are available on GitHub Releases. Container 
 ## License and acknowledgements
 
 KingFalse maintains Browser Workbench. The project's own code is licensed under the MIT License. Third-party components retain their respective licenses. The notices and image documentation list their terms, sources, and distribution methods. [MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Image sources](docs/image-sources.md) · [Report a security issue](SECURITY.md)
+
+Thanks to the [LINUX DO](https://linux.do/) community for sharing open-source projects and development tips.
 
 - **CloakBrowser** provides an optional browser. The Docker host downloads the binary from official sources. [CloakBrowser](https://github.com/CloakHQ/CloakBrowser) · [Upstream reply](https://github.com/CloakHQ/CloakBrowser/issues/599#issuecomment-6181714140)
 - **mitmproxy and mitmweb** provide the proxy, traffic capture, and web interface for inspecting flows. [mitmproxy](https://github.com/mitmproxy/mitmproxy)

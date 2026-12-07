@@ -11,6 +11,7 @@ Browser Workbench 是一个 **ChatGPT / Codex 桌面插件**，也是一个面�
 [![Docker Hub 镜像](https://img.shields.io/badge/Docker_Hub-%E9%95%9C%E5%83%8F-2496ed?style=flat-square&logo=docker&logoColor=white)](https://hub.docker.com/r/browserworkbench/browser-workbench/tags)
 [![MIT 许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-287a45?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![支持 macOS 和 Linux](https://img.shields.io/badge/macOS%20%7C%20Linux-4493F8?style=flat-square)](docs/installation.md#先选择执行位置)
+[![LINUX DO](https://img.shields.io/badge/Community-LINUX%20DO-ffb000?style=flat-square)](https://linux.do/)
 
 ## 快速开始
 
@@ -119,6 +120,8 @@ python3 scripts/browserctl --target NAME image pull
 ## 许可与鸣谢
 
 Browser Workbench 由 KingFalse 维护，自有代码采用 [MIT 许可证](LICENSE)。第三方组件各自适用其许可，条款、来源和分发方式见 [第三方软件声明](THIRD_PARTY_NOTICES.md) 与 [镜像来源说明](docs/image-sources.md)。[安全问题反馈](SECURITY.md)
+
+感谢 [LINUX DO](https://linux.do/) 社区分享开源项目和开发经验。
 
 - **CloakBrowser** 提供可选浏览器，二进制由运行主机从官方渠道下载。[项目](https://github.com/CloakHQ/CloakBrowser) · [上游回复](https://github.com/CloakHQ/CloakBrowser/issues/599#issuecomment-6181714140)
 - **mitmproxy 与 mitmweb** 提供代理、捕获和流量检查界面。[项目](https://github.com/mitmproxy/mitmproxy)
